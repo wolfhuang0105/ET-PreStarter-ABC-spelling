@@ -1,0 +1,793 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ABC Alphabet Cards - Drag & Spell</title>
+  <style>
+    :root {
+      --text: #1e293b;
+      --muted: #64748b;
+      --panel: rgba(255, 255, 255, 0.88);
+      --border: rgba(226, 232, 240, 0.95);
+      --shadow: 0 18px 45px rgba(15, 23, 42, 0.13);
+      --card-shadow: 0 10px 24px rgba(15, 23, 42, 0.11);
+      --radius-xl: 30px;
+      --radius-lg: 22px;
+    }
+
+    * { box-sizing: border-box; }
+
+    html { min-height: 100%; scroll-behavior: smooth; }
+
+    body {
+      min-height: 100vh;
+      margin: 0;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, "Noto Sans TC", sans-serif;
+      color: var(--text);
+      background:
+        radial-gradient(circle at 0% 0%, rgba(186, 230, 253, 0.9), transparent 30%),
+        radial-gradient(circle at 100% 6%, rgba(253, 186, 116, 0.45), transparent 30%),
+        radial-gradient(circle at 50% 100%, rgba(254, 240, 138, 0.55), transparent 32%),
+        linear-gradient(180deg, #f0f9ff 0%, #ffffff 45%, #fff7ed 100%);
+    }
+
+    button {
+      font-family: inherit;
+      cursor: pointer;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .page {
+      width: min(1320px, 100%);
+      margin: 0 auto;
+      padding: 24px;
+    }
+
+    .top-panel {
+      margin-bottom: 20px;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-xl);
+      background: var(--panel);
+      box-shadow: var(--shadow);
+      backdrop-filter: blur(14px);
+      overflow: hidden;
+    }
+
+    .panel-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      padding: 16px 18px;
+      border: 0;
+      width: 100%;
+      color: var(--text);
+      background: transparent;
+      text-align: left;
+    }
+
+    .panel-bar:hover { background: rgba(248, 250, 252, 0.72); }
+
+    .panel-title {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+      font-size: 17px;
+      font-weight: 950;
+    }
+
+    .panel-title span:last-child {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .fold-icon {
+      display: grid;
+      place-items: center;
+      flex: 0 0 auto;
+      width: 38px;
+      height: 38px;
+      border-radius: 14px;
+      color: #0369a1;
+      background: #e0f2fe;
+      font-size: 20px;
+      font-weight: 950;
+      transition: transform 0.18s ease;
+    }
+
+    .top-panel.collapsed .fold-icon { transform: rotate(-90deg); }
+
+    .hero-content {
+      display: grid;
+      grid-template-columns: 1fr minmax(300px, 390px);
+      gap: 24px;
+      padding: 0 22px 22px;
+      max-height: 620px;
+      opacity: 1;
+      transition: max-height 0.25s ease, opacity 0.2s ease, padding 0.25s ease;
+    }
+
+    .top-panel.collapsed .hero-content {
+      max-height: 0;
+      opacity: 0;
+      padding-top: 0;
+      padding-bottom: 0;
+      overflow: hidden;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 10px;
+      padding: 7px 12px;
+      border-radius: 999px;
+      color: #0369a1;
+      background: #e0f2fe;
+      font-size: 14px;
+      font-weight: 900;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: clamp(34px, 5.8vw, 66px);
+      line-height: 0.95;
+      font-weight: 950;
+      letter-spacing: -0.05em;
+    }
+
+    .abc-gradient {
+      color: transparent;
+      background: linear-gradient(90deg, #ef4444, #2563eb, #22c55e);
+      -webkit-background-clip: text;
+      background-clip: text;
+    }
+
+    .title-pink {
+      color: #fb7185;
+      text-shadow: 0 4px 0 rgba(251, 113, 133, 0.12);
+    }
+
+    .subtitle {
+      margin: 12px 0 0;
+      color: var(--muted);
+      font-size: clamp(16px, 2vw, 20px);
+      font-weight: 700;
+    }
+
+    .controls {
+      display: grid;
+      gap: 12px;
+      align-content: start;
+      padding: 16px;
+      border-radius: var(--radius-lg);
+      background: #f8fafc;
+      box-shadow: inset 0 0 0 1px rgba(226, 232, 240, 0.9);
+    }
+
+    .toggle, .action-btn, .mode-btn {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      min-height: 52px;
+      width: 100%;
+      border: 0;
+      border-radius: 18px;
+      padding: 12px 15px;
+      font-size: 16px;
+      font-weight: 950;
+      transition: transform 0.16s ease, box-shadow 0.16s ease, background 0.16s ease;
+    }
+
+    .toggle:hover, .action-btn:hover, .mode-btn:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 8px 18px rgba(15, 23, 42, 0.12);
+    }
+
+    .toggle.on.keyboard { color: #166534; background: #dcfce7; box-shadow: inset 0 0 0 2px #86efac; }
+    .toggle.on.sound { color: #9d174d; background: #fce7f3; box-shadow: inset 0 0 0 2px #f9a8d4; }
+    .toggle.off { color: #475569; background: #e2e8f0; box-shadow: inset 0 0 0 1px #cbd5e1; }
+    .action-btn { color: #854d0e; background: #fef3c7; box-shadow: inset 0 0 0 2px #fde68a; }
+    .mode-btn { color: #5b21b6; background: #ede9fe; box-shadow: inset 0 0 0 2px #c4b5fd; }
+    .mode-btn.active { color: #ffffff; background: #7c3aed; box-shadow: inset 0 0 0 2px #6d28d9; }
+
+    .game-panel {
+      margin-bottom: 20px;
+      padding: 18px;
+      border: 1px solid rgba(196, 181, 253, 0.9);
+      border-radius: var(--radius-xl);
+      background: rgba(245, 243, 255, 0.9);
+      box-shadow: 0 12px 30px rgba(91, 33, 182, 0.13);
+      display: none;
+    }
+
+    .game-panel.active { display: block; }
+
+    .game-row {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 14px;
+      align-items: center;
+    }
+
+    .game-title {
+      margin: 0 0 4px;
+      color: #5b21b6;
+      font-size: clamp(22px, 3vw, 34px);
+      font-weight: 950;
+    }
+
+    .game-subtitle {
+      margin: 0;
+      color: #6b7280;
+      font-weight: 800;
+    }
+
+    .target-word {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      margin-top: 10px;
+      padding: 10px 16px;
+      border-radius: 20px;
+      color: #111827;
+      background: #ffffff;
+      box-shadow: inset 0 0 0 2px #ddd6fe;
+      font-size: clamp(24px, 4vw, 42px);
+      font-weight: 950;
+      letter-spacing: 0.08em;
+    }
+
+    .game-result {
+      margin-top: 12px;
+      min-height: 30px;
+      font-size: 20px;
+      font-weight: 950;
+    }
+
+    .game-result.good { color: #15803d; }
+    .game-result.bad { color: #dc2626; }
+
+    .stage {
+      position: relative;
+      min-height: 230px;
+      margin-bottom: 22px;
+      padding: 22px;
+      border-radius: var(--radius-xl);
+      background: linear-gradient(135deg, #fef3c7, #fce7f3 48%, #e0f2fe);
+      box-shadow: var(--card-shadow);
+      overflow: hidden;
+    }
+
+    .stage::before, .stage::after {
+      content: "";
+      position: absolute;
+      border-radius: 999px;
+      opacity: 0.38;
+      filter: blur(8px);
+      pointer-events: none;
+    }
+
+    .stage::before { width: 170px; height: 170px; left: -70px; top: -85px; background: #facc15; }
+    .stage::after { width: 190px; height: 190px; right: -80px; bottom: -95px; background: #38bdf8; }
+
+    .stage-head {
+      position: relative;
+      z-index: 1;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      margin-bottom: 14px;
+    }
+
+    .stage-label {
+      margin: 0;
+      color: #64748b;
+      font-size: 13px;
+      font-weight: 950;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+    }
+
+    .hint {
+      color: #64748b;
+      font-size: 13px;
+      font-weight: 850;
+    }
+
+    .stack-area {
+      position: relative;
+      z-index: 1;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
+      gap: 14px;
+      min-height: 142px;
+    }
+
+    .stack-empty {
+      display: grid;
+      place-items: center;
+      width: 100%;
+      min-height: 135px;
+      border: 3px dashed rgba(100, 116, 139, 0.28);
+      border-radius: 24px;
+      color: #64748b;
+      background: rgba(255, 255, 255, 0.44);
+      font-size: 18px;
+      font-weight: 900;
+      text-align: center;
+    }
+
+    .stack-card {
+      position: relative;
+      display: grid;
+      grid-template-columns: auto 1fr;
+      align-items: center;
+      gap: 12px;
+      min-width: 165px;
+      padding: 13px 16px;
+      border: 4px solid var(--active-border);
+      border-radius: 24px;
+      background: rgba(255, 255, 255, 0.9);
+      box-shadow: 0 14px 26px rgba(15, 23, 42, 0.15);
+      animation: insertPop 0.2s ease both;
+      user-select: none;
+    }
+
+    .stack-card:hover {
+      transform: translateY(-2px) rotate(-1deg);
+      box-shadow: 0 18px 34px rgba(15, 23, 42, 0.2);
+    }
+
+    .stack-card.dragging {
+      opacity: 0.45;
+      transform: scale(0.96);
+    }
+
+    .stack-card.drag-over {
+      outline: 4px dashed #7c3aed;
+      outline-offset: 4px;
+    }
+
+    .stack-emoji { font-size: 44px; line-height: 1; }
+    .stack-letter { font-size: 34px; line-height: 1; font-weight: 950; color: var(--color-b); }
+    .stack-word { margin-top: 3px; font-size: 18px; font-weight: 950; color: #475569; }
+    .delete-tip { grid-column: 1 / -1; margin-top: -2px; color: #94a3b8; font-size: 11px; font-weight: 850; text-align: center; }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(7, minmax(0, 1fr));
+      gap: 16px;
+    }
+
+    .letter-card {
+      position: relative;
+      overflow: hidden;
+      min-height: 218px;
+      border: 4px solid #e2e8f0;
+      border-radius: var(--radius-xl);
+      padding: 16px;
+      color: var(--text);
+      background: #ffffff;
+      box-shadow: var(--card-shadow);
+      transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease;
+    }
+
+    .letter-card:hover { transform: translateY(-5px); box-shadow: 0 18px 36px rgba(15, 23, 42, 0.16); }
+    .letter-card.active { transform: scale(1.045); border-color: var(--active-border); box-shadow: 0 22px 48px rgba(15, 23, 42, 0.22), 0 0 0 6px rgba(253, 224, 71, 0.75); z-index: 3; }
+    .letter-card.active::before { content: ""; position: absolute; inset: 0; background: linear-gradient(135deg, rgba(254, 240, 138, 0.55), rgba(255,255,255,0)); pointer-events: none; }
+
+    .letter-top { position: relative; display: flex; justify-content: space-between; align-items: flex-start; }
+    .upper, .lower { color: transparent; background: linear-gradient(135deg, var(--color-a), var(--color-b)); -webkit-background-clip: text; background-clip: text; filter: drop-shadow(0 4px 0 rgba(15,23,42,0.06)); }
+    .upper { font-size: clamp(52px, 5.6vw, 78px); line-height: 0.9; font-weight: 950; }
+    .lower { font-size: clamp(28px, 3vw, 42px); line-height: 1; font-weight: 950; }
+    .emoji { position: relative; display: grid; place-items: center; min-height: 78px; margin: 10px 0; font-size: clamp(48px, 5vw, 70px); line-height: 1; filter: drop-shadow(0 7px 9px rgba(15,23,42,0.12)); }
+    .word { position: relative; text-align: center; color: #1e293b; font-size: clamp(18px, 1.8vw, 24px); font-weight: 950; line-height: 1.1; }
+
+    .active-pill { display: none; position: relative; width: fit-content; margin: 10px auto 0; padding: 5px 10px; border-radius: 999px; color: #854d0e; background: #fef08a; font-size: 12px; font-weight: 950; }
+    .letter-card.active .active-pill { display: inline-flex; }
+
+    .quickbar {
+      position: sticky;
+      bottom: 12px;
+      z-index: 20;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 8px;
+      margin-top: 28px;
+      padding: 14px;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-xl);
+      background: rgba(255, 255, 255, 0.9);
+      box-shadow: var(--shadow);
+      backdrop-filter: blur(14px);
+    }
+
+    .quick-key {
+      width: 44px;
+      height: 44px;
+      border: 1px solid #cbd5e1;
+      border-radius: 16px;
+      color: #334155;
+      background: #ffffff;
+      font-size: 18px;
+      font-weight: 950;
+      transition: transform 0.16s ease, background 0.16s ease, color 0.16s ease, box-shadow 0.16s ease;
+    }
+
+    .quick-key:hover { transform: translateY(-2px); background: #f8fafc; box-shadow: 0 8px 14px rgba(15,23,42,0.12); }
+    .quick-key.active { color: #ffffff; background: #0f172a; border-color: #0f172a; box-shadow: 0 10px 20px rgba(15,23,42,0.25); }
+
+    @keyframes insertPop { from { opacity: 0; transform: translateY(-10px) scale(0.92); } to { opacity: 1; transform: translateY(0) scale(1); } }
+
+    @media (max-width: 1180px) { .grid { grid-template-columns: repeat(6, minmax(0, 1fr)); } }
+    @media (max-width: 960px) { .hero-content { grid-template-columns: 1fr; } .controls { grid-template-columns: repeat(2, minmax(0, 1fr)); } .grid { grid-template-columns: repeat(4, minmax(0, 1fr)); } .game-row { grid-template-columns: 1fr; } }
+    @media (max-width: 700px) { .page { padding: 14px; } .controls { grid-template-columns: 1fr; } .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; } .letter-card { min-height: 190px; padding: 14px; } .stage-head { flex-direction: column; align-items: flex-start; } .quick-key { width: 38px; height: 38px; border-radius: 13px; } }
+
+    @media print {
+      body { background: #ffffff; }
+      .page { width: 100%; padding: 10mm; }
+      .panel-bar, .hero-content, .quickbar, .stage, .game-panel { display: none !important; }
+      .top-panel { box-shadow: none; border: 0; margin: 0; }
+      .grid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+      .letter-card { min-height: 145px; box-shadow: none; break-inside: avoid; }
+    }
+  </style>
+</head>
+<body>
+  <main class="page">
+    <section id="topPanel" class="top-panel" aria-label="Header settings panel">
+      <button id="foldToggle" class="panel-bar" type="button" aria-expanded="true">
+        <span class="panel-title"><span>⌨️</span><span>ABC Interactive Cards / Settings</span></span>
+        <span class="fold-icon">⌄</span>
+      </button>
+
+      <div class="hero-content">
+        <div>
+          <div class="badge">⌨️ ABC Interactive Cards</div>
+          <h1><span class="abc-gradient">ABC</span> <span class="title-pink">Alphabet Cards</span></h1>
+          <p class="subtitle">點擊字卡插入展示區；拖曳展示卡可排序；點擊展示卡可刪除。可切換拼字遊戲模式。</p>
+        </div>
+
+        <div class="controls" aria-label="Settings">
+          <button id="keyboardToggle" class="toggle on keyboard" type="button" aria-pressed="true"><span>⌨️ 鍵盤監控</span><span class="state">ON</span></button>
+          <button id="soundToggle" class="toggle on sound" type="button" aria-pressed="true"><span class="sound-label">🔊 英文發音</span><span class="state">ON</span></button>
+          <button id="gameToggle" class="mode-btn" type="button" aria-pressed="false">🎮 拼字遊戲 OFF</button>
+          <button id="clearStack" class="action-btn" type="button">🧹 清空展示區</button>
+        </div>
+      </div>
+    </section>
+
+    <section id="gamePanel" class="game-panel" aria-label="Spelling game panel">
+      <div class="game-row">
+        <div>
+          <h2 class="game-title">Spelling Game</h2>
+          <p class="game-subtitle">請用下方字卡拼出目標單字。展示區順序可拖曳調整。</p>
+          <div id="targetWord" class="target-word"></div>
+          <div id="gameResult" class="game-result"></div>
+        </div>
+        <div class="controls">
+          <button id="newQuestion" class="mode-btn active" type="button">🔁 下一題</button>
+          <button id="checkAnswer" class="action-btn" type="button">✅ 檢查答案</button>
+          <button id="speakTarget" class="toggle on sound" type="button">🔊 播放題目</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="stage" aria-label="Stack display area">
+      <div class="stage-head">
+        <p class="stage-label">Stack Display</p>
+        <span class="hint">拖曳排序；點擊刪除；Backspace 刪最後一張；Esc 清空</span>
+      </div>
+      <div id="stackArea" class="stack-area" aria-live="polite"></div>
+    </section>
+
+    <section id="cardGrid" class="grid" aria-label="Alphabet cards"></section>
+    <nav id="quickbar" class="quickbar" aria-label="Quick alphabet buttons"></nav>
+  </main>
+
+  <script>
+    const alphabetCards = [
+      { letter: "A", word: "Apple", emoji: "🍎", colors: ["#fb7185", "#ef4444"], border: "#fda4af" },
+      { letter: "B", word: "Ball", emoji: "⚽", colors: ["#60a5fa", "#0284c7"], border: "#93c5fd" },
+      { letter: "C", word: "Cat", emoji: "🐱", colors: ["#84cc16", "#22c55e"], border: "#86efac" },
+      { letter: "D", word: "Dog", emoji: "🐶", colors: ["#fb923c", "#f59e0b"], border: "#fdba74" },
+      { letter: "E", word: "Egg", emoji: "🥚", colors: ["#a78bfa", "#8b5cf6"], border: "#c4b5fd" },
+      { letter: "F", word: "Fish", emoji: "🐟", colors: ["#22d3ee", "#14b8a6"], border: "#67e8f9" },
+      { letter: "G", word: "Goat", emoji: "🐐", colors: ["#facc15", "#f59e0b"], border: "#fde68a" },
+      { letter: "H", word: "House", emoji: "🏠", colors: ["#fb7185", "#ec4899"], border: "#f9a8d4" },
+      { letter: "I", word: "Ice cream", emoji: "🍦", colors: ["#60a5fa", "#2563eb"], border: "#bfdbfe" },
+      { letter: "J", word: "Juice", emoji: "🧃", colors: ["#4ade80", "#16a34a"], border: "#86efac" },
+      { letter: "K", word: "Kite", emoji: "🪁", colors: ["#c084fc", "#8b5cf6"], border: "#d8b4fe" },
+      { letter: "L", word: "Lion", emoji: "🦁", colors: ["#fb923c", "#f97316"], border: "#fdba74" },
+      { letter: "M", word: "Moon", emoji: "🌙", colors: ["#38bdf8", "#2563eb"], border: "#93c5fd" },
+      { letter: "N", word: "Nose", emoji: "👃", colors: ["#84cc16", "#22c55e"], border: "#bbf7d0" },
+      { letter: "O", word: "Orange", emoji: "🍊", colors: ["#fb923c", "#f97316"], border: "#fdba74" },
+      { letter: "P", word: "Pig", emoji: "🐷", colors: ["#fb7185", "#ec4899"], border: "#f9a8d4" },
+      { letter: "Q", word: "Queen", emoji: "👑", colors: ["#c084fc", "#8b5cf6"], border: "#d8b4fe" },
+      { letter: "R", word: "Rabbit", emoji: "🐰", colors: ["#2dd4bf", "#0891b2"], border: "#99f6e4" },
+      { letter: "S", word: "Sun", emoji: "☀️", colors: ["#facc15", "#f59e0b"], border: "#fde68a" },
+      { letter: "T", word: "Tiger", emoji: "🐯", colors: ["#60a5fa", "#2563eb"], border: "#93c5fd" },
+      { letter: "U", word: "Umbrella", emoji: "☂️", colors: ["#22d3ee", "#14b8a6"], border: "#67e8f9" },
+      { letter: "V", word: "Violin", emoji: "🎻", colors: ["#fb7185", "#ef4444"], border: "#fda4af" },
+      { letter: "W", word: "Water", emoji: "💧", colors: ["#60a5fa", "#0284c7"], border: "#bfdbfe" },
+      { letter: "X", word: "Xylophone", emoji: "🎵", colors: ["#84cc16", "#22c55e"], border: "#86efac" },
+      { letter: "Y", word: "Yo-yo", emoji: "🪀", colors: ["#c084fc", "#8b5cf6"], border: "#d8b4fe" },
+      { letter: "Z", word: "Zebra", emoji: "🦓", colors: ["#facc15", "#f59e0b"], border: "#fde68a" }
+    ];
+
+    const gameWords = ["APPLE", "BALL", "CAT", "DOG", "EGG", "FISH", "GOAT", "HOUSE", "JUICE", "KITE", "LION", "MOON", "NOSE", "ORANGE", "PIG", "QUEEN", "RABBIT", "SUN", "TIGER", "WATER", "ZEBRA"];
+
+    let activeLetter = "A";
+    let keyboardEnabled = true;
+    let soundEnabled = true;
+    let isHeaderCollapsed = false;
+    let stackCards = ["A"];
+    let draggedIndex = null;
+    let gameMode = false;
+    let currentTarget = "APPLE";
+
+    const topPanel = document.getElementById("topPanel");
+    const foldToggle = document.getElementById("foldToggle");
+    const cardGrid = document.getElementById("cardGrid");
+    const quickbar = document.getElementById("quickbar");
+    const stackArea = document.getElementById("stackArea");
+    const keyboardToggle = document.getElementById("keyboardToggle");
+    const soundToggle = document.getElementById("soundToggle");
+    const clearStack = document.getElementById("clearStack");
+    const gameToggle = document.getElementById("gameToggle");
+    const gamePanel = document.getElementById("gamePanel");
+    const targetWord = document.getElementById("targetWord");
+    const gameResult = document.getElementById("gameResult");
+    const newQuestion = document.getElementById("newQuestion");
+    const checkAnswer = document.getElementById("checkAnswer");
+    const speakTarget = document.getElementById("speakTarget");
+
+    function getCard(letter) {
+      return alphabetCards.find((card) => card.letter === letter) || {
+        letter,
+        word: letter,
+        emoji: "🔤",
+        colors: ["#94a3b8", "#334155"],
+        border: "#cbd5e1"
+      };
+    }
+
+    function speak(text) {
+      if (!soundEnabled || !("speechSynthesis" in window)) return;
+      window.speechSynthesis.cancel();
+      const utterance = new SpeechSynthesisUtterance(text);
+      utterance.lang = "en-US";
+      utterance.rate = 0.82;
+      utterance.pitch = 1.05;
+      window.speechSynthesis.speak(utterance);
+    }
+
+    function renderStack() {
+      if (stackCards.length === 0) {
+        stackArea.innerHTML = '<div class="stack-empty">點擊下方字卡，插入到這裡</div>';
+        return;
+      }
+
+      stackArea.innerHTML = stackCards.map((letter, index) => {
+        const card = getCard(letter);
+        return `
+          <button
+            type="button"
+            class="stack-card"
+            draggable="true"
+            data-stack-index="${index}"
+            aria-label="Move or remove ${card.letter} ${card.word}"
+            style="--color-a:${card.colors[0]}; --color-b:${card.colors[1]}; --active-border:${card.border};"
+          >
+            <span class="stack-emoji">${card.emoji}</span>
+            <span><div class="stack-letter">${card.letter}</div><div class="stack-word">${card.word}</div></span>
+            <span class="delete-tip">drag to sort / click to remove</span>
+          </button>
+        `;
+      }).join("");
+    }
+
+    function renderCards() {
+      cardGrid.innerHTML = alphabetCards.map((card) => {
+        const isActive = card.letter === activeLetter;
+        return `
+          <button type="button" class="letter-card ${isActive ? "active" : ""}" data-letter="${card.letter}" aria-label="Insert ${card.letter} ${card.word}" style="--color-a:${card.colors[0]}; --color-b:${card.colors[1]}; --active-border:${card.border};">
+            <div class="letter-top"><span class="upper">${card.letter}</span><span class="lower">${card.letter.toLowerCase()}</span></div>
+            <div class="emoji">${card.emoji}</div>
+            <div class="word">${card.word}</div>
+            <div class="active-pill">Inserted</div>
+          </button>
+        `;
+      }).join("");
+    }
+
+    function renderQuickbar() {
+      quickbar.innerHTML = alphabetCards.map((card) => `
+        <button type="button" class="quick-key ${card.letter === activeLetter ? "active" : ""}" data-letter="${card.letter}" aria-label="Insert ${card.letter}">${card.letter}</button>
+      `).join("");
+    }
+
+    function renderGame() {
+      gamePanel.classList.toggle("active", gameMode);
+      gameToggle.classList.toggle("active", gameMode);
+      gameToggle.setAttribute("aria-pressed", String(gameMode));
+      gameToggle.textContent = gameMode ? "🎮 拼字遊戲 ON" : "🎮 拼字遊戲 OFF";
+      targetWord.innerHTML = `🎯 ${currentTarget}`;
+      if (gameMode) checkSpelling(false);
+    }
+
+    function renderAll() {
+      renderStack();
+      renderCards();
+      renderQuickbar();
+      renderGame();
+    }
+
+    function insertCard(letter, shouldSpeak = true) {
+      const normalized = String(letter || "").toUpperCase();
+      const card = getCard(normalized);
+      activeLetter = normalized;
+      stackCards.push(normalized);
+      renderAll();
+      if (shouldSpeak) speak(`${card.letter}. ${card.word}`);
+    }
+
+    function removeStackCard(index) {
+      stackCards.splice(index, 1);
+      activeLetter = stackCards.length ? stackCards[stackCards.length - 1] : activeLetter;
+      renderAll();
+    }
+
+    function moveStackCard(fromIndex, toIndex) {
+      if (fromIndex === null || toIndex === null || fromIndex === toIndex) return;
+      const [item] = stackCards.splice(fromIndex, 1);
+      stackCards.splice(toIndex, 0, item);
+      draggedIndex = null;
+      renderAll();
+    }
+
+    function updateToggle(button, isOn) {
+      button.classList.toggle("on", isOn);
+      button.classList.toggle("off", !isOn);
+      button.setAttribute("aria-pressed", String(isOn));
+      button.querySelector(".state").textContent = isOn ? "ON" : "OFF";
+      const soundLabel = button.querySelector(".sound-label");
+      if (soundLabel) soundLabel.textContent = `${isOn ? "🔊" : "🔇"} 英文發音`;
+    }
+
+    function checkSpelling(announce = true) {
+      if (!gameMode) return;
+      const answer = stackCards.join("");
+      gameResult.classList.remove("good", "bad");
+      if (!answer) {
+        gameResult.textContent = "請先插入字母。";
+        gameResult.classList.add("bad");
+        return;
+      }
+      if (answer === currentTarget) {
+        gameResult.textContent = `答對了！${currentTarget}`;
+        gameResult.classList.add("good");
+        if (announce) speak(`Correct. ${currentTarget}`);
+      } else {
+        gameResult.textContent = `目前：${answer}`;
+        gameResult.classList.add("bad");
+        if (announce) speak(`Try again. ${answer}`);
+      }
+    }
+
+    function nextQuestion() {
+      const candidates = gameWords.filter((word) => word !== currentTarget);
+      currentTarget = candidates[Math.floor(Math.random() * candidates.length)];
+      stackCards = [];
+      gameResult.textContent = "";
+      renderAll();
+      speak(currentTarget);
+    }
+
+    foldToggle.addEventListener("click", () => {
+      isHeaderCollapsed = !isHeaderCollapsed;
+      topPanel.classList.toggle("collapsed", isHeaderCollapsed);
+      foldToggle.setAttribute("aria-expanded", String(!isHeaderCollapsed));
+    });
+
+    keyboardToggle.addEventListener("click", () => {
+      keyboardEnabled = !keyboardEnabled;
+      updateToggle(keyboardToggle, keyboardEnabled);
+    });
+
+    soundToggle.addEventListener("click", () => {
+      soundEnabled = !soundEnabled;
+      if (!soundEnabled && "speechSynthesis" in window) window.speechSynthesis.cancel();
+      updateToggle(soundToggle, soundEnabled);
+    });
+
+    clearStack.addEventListener("click", () => {
+      stackCards = [];
+      renderAll();
+    });
+
+    gameToggle.addEventListener("click", () => {
+      gameMode = !gameMode;
+      if (gameMode) stackCards = [];
+      renderAll();
+      if (gameMode) speak(currentTarget);
+    });
+
+    newQuestion.addEventListener("click", nextQuestion);
+    checkAnswer.addEventListener("click", () => checkSpelling(true));
+    speakTarget.addEventListener("click", () => speak(currentTarget));
+
+    cardGrid.addEventListener("click", (event) => {
+      const target = event.target.closest("[data-letter]");
+      if (!target) return;
+      insertCard(target.dataset.letter);
+    });
+
+    quickbar.addEventListener("click", (event) => {
+      const target = event.target.closest("[data-letter]");
+      if (!target) return;
+      insertCard(target.dataset.letter);
+    });
+
+    stackArea.addEventListener("click", (event) => {
+      if (event.detail === 0) return;
+      const target = event.target.closest("[data-stack-index]");
+      if (!target || target.classList.contains("dragging")) return;
+      removeStackCard(Number(target.dataset.stackIndex));
+    });
+
+    stackArea.addEventListener("dragstart", (event) => {
+      const target = event.target.closest("[data-stack-index]");
+      if (!target) return;
+      draggedIndex = Number(target.dataset.stackIndex);
+      target.classList.add("dragging");
+      event.dataTransfer.effectAllowed = "move";
+    });
+
+    stackArea.addEventListener("dragover", (event) => {
+      event.preventDefault();
+      const target = event.target.closest("[data-stack-index]");
+      stackArea.querySelectorAll(".stack-card").forEach((node) => node.classList.remove("drag-over"));
+      if (target) target.classList.add("drag-over");
+    });
+
+    stackArea.addEventListener("drop", (event) => {
+      event.preventDefault();
+      const target = event.target.closest("[data-stack-index]");
+      if (!target) return;
+      moveStackCard(draggedIndex, Number(target.dataset.stackIndex));
+    });
+
+    stackArea.addEventListener("dragend", () => {
+      draggedIndex = null;
+      stackArea.querySelectorAll(".stack-card").forEach((node) => node.classList.remove("dragging", "drag-over"));
+    });
+
+    window.addEventListener("keydown", (event) => {
+      if (!keyboardEnabled) return;
+      const key = event.key.toUpperCase();
+      if (/^[A-Z]$/.test(key)) insertCard(key);
+      if (event.key === "Backspace" && stackCards.length > 0) {
+        stackCards.pop();
+        renderAll();
+      }
+      if (event.key === "Escape") {
+        stackCards = [];
+        renderAll();
+      }
+      if (event.key === "Enter" && gameMode) checkSpelling(true);
+    });
+
+    renderAll();
+  </script>
+</body>
+</html>
